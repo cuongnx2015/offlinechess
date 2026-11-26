@@ -144,14 +144,19 @@ void setPosition(const std::string& command) {
     }
     const auto error = engine->set_position(fen, moves);
     if (error) {
+        __android_log_print(ANDROID_LOG_ERROR, LogTag, "Stockfish rejected position: %s", error->what());
         reject(error->what());
         return;
     }
     positionValid = true;
+    const std::string acceptedFen = engine->fen();
+    __android_log_print(ANDROID_LOG_INFO, LogTag, "Stockfish position accepted: %s",
+                        acceptedFen.c_str());
 }
 
 void startSearch(const std::string& command) {
     if (!positionValid) {
+        __android_log_print(ANDROID_LOG_ERROR, LogTag, "Search cancelled: position was rejected");
         emit("info string CRITICAL ERROR search cancelled because the position was rejected");
         return;
     }
@@ -195,6 +200,7 @@ void startSearch(const std::string& command) {
         }
     }
     searching = true;
+    __android_log_print(ANDROID_LOG_INFO, LogTag, "Starting Stockfish search");
     engine->go(limits);
 }
 
@@ -284,6 +290,8 @@ Java_com_offlinechess_engine_StockfishNative_nativeInitialize(
         emit(line.str());
     });
     engine->set_on_bestmove([](std::string_view bestmove, std::string_view ponder) {
+        __android_log_print(ANDROID_LOG_INFO, LogTag, "Stockfish search finished: %.*s",
+                            static_cast<int>(bestmove.size()), bestmove.data());
         std::string line = "bestmove " + std::string(bestmove);
         if (!ponder.empty()) line += " ponder " + std::string(ponder);
         {
@@ -294,6 +302,7 @@ Java_com_offlinechess_engine_StockfishNative_nativeInitialize(
     engine->set_on_verify_network([](std::string_view message) {
         emit("info string " + std::string(message));
     });
+    __android_log_print(ANDROID_LOG_INFO, LogTag, "Stockfish initialized");
     return JNI_TRUE;
 }
 

@@ -2,6 +2,7 @@ package com.offlinechess.chess
 
 import android.content.Context
 import android.net.Uri
+import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -64,7 +65,6 @@ class ChessGameViewModel : ViewModel() {
     private var gameGeneration = 0
     private var activeSearchGeneration = -1
     private var activeSearchPurpose = SearchPurpose.GAME
-    private var retriedIllegalMoveFen: String? = null
     private var pendingSearchPurpose: SearchPurpose? = null
     private val analysisByVariation = mutableMapOf<Int, AnalysisLine>()
     private var currentGameId = UUID.randomUUID().toString()
@@ -175,7 +175,6 @@ class ChessGameViewModel : ViewModel() {
         engineDepth = null
         analysisLines = emptyList()
         bestMoveHint = null
-        retriedIllegalMoveFen = null
         pendingSearchPurpose = null
         engineError = null
         importError = null
@@ -197,7 +196,6 @@ class ChessGameViewModel : ViewModel() {
             position.isGameOver || timedOutSideInternal != null
         ) return
         position = position.play(move)
-        retriedIllegalMoveFen = null
         canContinue = !position.isGameOver
         bestMoveHint = null
         persistCurrentGame()
@@ -213,7 +211,6 @@ class ChessGameViewModel : ViewModel() {
         }
         gameGeneration++
         position = previous
-        retriedIllegalMoveFen = null
         timedOutSideInternal = null
         clockUpdatedAtMillis = System.currentTimeMillis()
         canContinue = !position.isGameOver
@@ -336,7 +333,6 @@ class ChessGameViewModel : ViewModel() {
                 currentGameId = UUID.randomUUID().toString()
                 gameStartedAtMillis = System.currentTimeMillis()
                 position = imported
-                retriedIllegalMoveFen = null
                 playerSide = imported.sideToMove
                 isFlipped = playerSide == Side.BLACK
                 canContinue = !imported.isGameOver
@@ -396,6 +392,7 @@ class ChessGameViewModel : ViewModel() {
 
     private fun initializeEngine(context: Context) {
         engineStatus = EngineStatus.STARTING
+        Log.i(LOG_TAG, "Initializing Stockfish")
         val newEngine = StockfishEngine(context) { line ->
             scope.launch { handleEngineOutput(line) }
         }
@@ -421,6 +418,7 @@ class ChessGameViewModel : ViewModel() {
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
+                Log.e(LOG_TAG, "Stockfish initialization failed", error)
                 engineStatus = EngineStatus.ERROR
                 engineError = error.message ?: error.javaClass.simpleName
             }
@@ -539,6 +537,7 @@ class ChessGameViewModel : ViewModel() {
             SearchPurpose.HINT -> EngineStatus.HINTING
             SearchPurpose.REVIEW -> EngineStatus.REVIEWING
         }
+        Log.i(LOG_TAG, "Starting $purpose search (generation=$generation)")
         scope.launch {
             try {
                 val goCommand = when (purpose) {
@@ -557,6 +556,7 @@ class ChessGameViewModel : ViewModel() {
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
+                Log.e(LOG_TAG, "Failed to start $purpose search", error)
                 reportEngineError(error)
             }
         }
@@ -581,6 +581,11 @@ class ChessGameViewModel : ViewModel() {
                 analysisLines = analysisByVariation.values.sortedBy { it.variation }
             }
             is UciOutput.BestMove -> {
+                Log.i(
+                    LOG_TAG,
+                    "Stockfish bestmove=${output.move ?: "(none)"} " +
+                        "(purpose=$activeSearchPurpose, generation=$activeSearchGeneration)",
+                )
                 if (activeSearchGeneration != gameGeneration) return
                 if (activeSearchPurpose == SearchPurpose.REVIEW) {
                     reviewCompletion?.complete(activeReviewScore)
@@ -600,12 +605,18 @@ class ChessGameViewModel : ViewModel() {
                     if (timedOutSideInternal != null) return
                     val move = moveForUci(uci)
                     if (move == null) {
-                        retryIllegalEngineMove(uci, position.fen)
+                        reportIllegalEngineMove(uci, position.fen)
                     } else {
-                        position = position.play(move)
-                        retriedIllegalMoveFen = null
-                        canContinue = !position.isGameOver
-                        persistCurrentGame()
+                        try {
+                            val nextPosition = position.play(move)
+                            position = nextPosition
+                            canContinue = !position.isGameOver
+                            persistCurrentGame()
+                            Log.i(LOG_TAG, "Applied Stockfish move: $uci")
+                        } catch (error: Exception) {
+                            Log.e(LOG_TAG, "Failed to apply Stockfish move: $uci", error)
+                            reportIllegalEngineMove(uci, position.fen)
+                        }
                     }
                 } else {
                     bestMoveHint = uci
@@ -618,6 +629,7 @@ class ChessGameViewModel : ViewModel() {
             is UciOutput.Message -> {
                 if (output.text.startsWith("CRITICAL ERROR")) {
                     val error = IllegalStateException(output.text)
+                    Log.e(LOG_TAG, "Stockfish reported a critical error: ${output.text}")
                     reviewCompletion?.completeExceptionally(error)
                     reportEngineError(error)
                 }
@@ -626,45 +638,20 @@ class ChessGameViewModel : ViewModel() {
         }
     }
 
-    private fun retryIllegalEngineMove(uci: String, fen: String) {
-        if (retriedIllegalMoveFen == fen) {
-            engineStatus = EngineStatus.ERROR
-            engineError = "Stockfish returned an illegal move: $uci for $fen"
-            return
-        }
-
-        val activeEngine = engine
-        if (activeEngine == null) {
-            engineStatus = EngineStatus.ERROR
-            engineError = "Stockfish returned an illegal move: $uci for $fen"
-            return
-        }
-
-        retriedIllegalMoveFen = fen
-        val generation = gameGeneration
-        engineStatus = EngineStatus.STARTING
-        scope.launch {
-            try {
-                activeEngine.send(listOf("stop", "ucinewgame"))
-                if (generation == gameGeneration && position.fen == fen) {
-                    startSearch(SearchPurpose.GAME)
-                }
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (error: Exception) {
-                reportEngineError(error)
-            }
-        }
+    private fun reportIllegalEngineMove(uci: String, fen: String) {
+        Log.e(LOG_TAG, "Stockfish returned illegal move $uci for position $fen")
+        engineStatus = EngineStatus.ERROR
+        engineError = "Stockfish returned an illegal move: $uci"
     }
 
     private fun reportEngineError(error: Exception) {
+        Log.e(LOG_TAG, "Stockfish engine error", error)
         engineStatus = EngineStatus.ERROR
         engineError = error.message ?: error.javaClass.simpleName
     }
 
     private fun restore(game: ChessGameEntity) {
         gameGeneration++
-        retriedIllegalMoveFen = null
         currentGameId = game.id
         gameStartedAtMillis = game.startedAtMillis
         skillLevel = game.skillLevel.coerceIn(0, 20)
@@ -754,6 +741,7 @@ class ChessGameViewModel : ViewModel() {
     }
 
     companion object {
+        private const val LOG_TAG = "OfflineChess"
         const val INITIAL_CLOCK_MILLIS = 10 * 60 * 1000L
         const val REVIEW_SEARCH_TIMEOUT_MILLIS = 30_000L
         const val CLOCK_SAVE_INTERVAL_MILLIS = 5_000L
