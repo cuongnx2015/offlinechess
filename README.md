@@ -2,7 +2,7 @@
 
 A native Android chess application built with Kotlin and Jetpack Compose, running the chess rules engine and Stockfish directly on the device. Games, history, and preferences are handled locally. The application currently does not declare the Internet permission.
 
-> Development Status: Successfully built and tested on an Android 14 emulator. Built with `compileSdk`/`targetSdk` 36 and verified the 16 KB ELF alignment of the native library. Not yet tested on Android 16 devices or devices with a 16 KB page size; no licensed puzzle collection is currently available; the AAB has not yet been signed with the developer's upload key.
+> Development Status: Successfully built and tested on an Android 14 emulator and a physical Android device. Built with `compileSdk`/`targetSdk` 36 and verified the 16 KB ELF alignment of the native library. Not yet tested on Android 16 devices or devices with a 16 KB page size; no licensed puzzle collection is currently available. A signed Play upload requires the developer's upload key to be configured locally.
 
 ## Table of Contents
 
@@ -35,7 +35,7 @@ A native Android chess application built with Kotlin and Jetpack Compose, runnin
 | Android application ID | `com.offlinechess` |
 | `minSdk` | 26 (Android 8.0) |
 | `compileSdk` / `targetSdk` | 36 (Android 16) |
-| Current application version | `0.1.0` (`versionCode` 1) |
+| Current application version | `1.0.1` (`versionCode` 4) |
 | Packaged native ABI | `arm64-v8a` |
 | Gradle wrapper | 8.13 |
 | Android Gradle Plugin | 8.9.2 |
@@ -89,19 +89,20 @@ The release build runs R8 code shrinking, optimization, and obfuscation, and rem
 
 The output is `app\build\outputs\apk\release\app-release-unsigned.apk`.
 
-Build the Android App Bundle:
+Build the signed Android App Bundle:
 
 ```powershell
 .\gradlew.bat bundleRelease
 ```
 
-Current output:
+The release signing properties must be configured in the user-level Gradle properties file before building. See [Building a Release Version and Signing the AAB](#building-a-release-version-and-signing-the-aab).
+Output:
 
 ```text
 app\build\outputs\bundle\release\app-release.aab
 ```
 
-The command above builds an AAB **without the developer's personal upload key**; therefore, do not upload this bundle to Play Console as a signed release build. See [Building a Release Version and Signing the AAB](#building-a-release-version-and-signing-the-aab).
+The build fails rather than producing an unsigned bundle if release signing properties are missing.
 
 ## Running on an Emulator or Phone
 
@@ -156,13 +157,21 @@ The Android 14 emulator has been tested for engine gameplay, game history, revie
 
 Do not share or commit the keystore, passwords, aliases, or private keys. Losing the upload key may complicate the application update process.
 
-1. Open the project in Android Studio.
-2. Select **Build → Generate Signed Bundle / APK… → Android App Bundle**.
-3. Select the `app` module. Create a new upload keystore or select an existing securely managed keystore; record its file path, alias, and password in a secure location.
-4. Select the `release` build variant and complete the wizard to generate a signed AAB.
-5. Back up the keystore offline and configure **Play App Signing** in Play Console. The upload key is used to verify uploaded releases; Google Play manages the app-signing key if Play App Signing is enabled.
-6. Keep the application ID unchanged after release. Increment `versionCode` for each upload; update `versionName` when necessary in `app/build.gradle.kts`.
-7. Verify the signature and bundle contents before distribution. Do not use the debug keystore as a release signing key.
+1. Keep the upload keystore outside the repository and back it up securely.
+2. Add these properties to your user-level Gradle file (`%USERPROFILE%\.gradle\gradle.properties`), replacing the placeholders locally:
+
+   ```properties
+   offlinechess.uploadStoreFile=C:/path/to/upload.keystore
+   offlinechess.uploadStorePassword=...
+   offlinechess.uploadKeyAlias=...
+   offlinechess.uploadKeyPassword=...
+   ```
+
+3. Build with `.\gradlew.bat bundleRelease`. The output is `app\build\outputs\bundle\release\app-release.aab`; Gradle refuses to build it when any signing property is missing.
+4. Configure **Play App Signing** in Play Console. The upload key verifies uploaded releases; Google Play manages the app-signing key if Play App Signing is enabled.
+5. Keep the application ID unchanged and increment `versionCode` for every upload. Do not use the debug keystore as a release signing key.
+
+Never commit or share the user-level Gradle properties file, keystore, passwords, or private key.
 
 You can also generate a signed APK using the same wizard to test the release version. Debug and release builds use different signing keys; when installing an APK signed with a different key over an existing application, Android may require you to uninstall the previous version first.
 
@@ -205,7 +214,7 @@ The commands above check artifact alignment but do not replace runtime testing. 
 - Only the `arm64-v8a` ABI is packaged; 32-bit ARM and x86 devices are not directly supported.
 - The NNUE network increases the APK size: the debug APK is approximately 95 MB, while the release APK is approximately 89 MB in the tested builds. The AAB is approximately 88 MB before Play generates device-optimized APKs.
 - The Android 14 emulator has been tested; Android 16, 16 KB page-size runtime compatibility, and physical devices still require testing.
-- The AAB generated using the Gradle command in the repository has not been signed with a personal upload key. Sign the bundle and configure Play App Signing before release.
+- Release AAB signing requires the upload-key properties in the user-level Gradle configuration; credentials and keystore are not stored in the repository.
 
 ## Stockfish License
 
@@ -219,7 +228,7 @@ The bundled engine source code is Stockfish 19, licensed under GPLv3. The source
 
 Ứng dụng cờ vua Android native, viết bằng Kotlin và Jetpack Compose, chạy luật cờ và Stockfish trên thiết bị. Ván cờ, lịch sử và tùy chọn được xử lý cục bộ. Ứng dụng hiện không khai báo quyền Internet.
 
-> Trạng thái phát triển: đã build và chạy thử trên emulator Android 14. Đã build với `compileSdk`/`targetSdk` 36 và kiểm tra căn chỉnh ELF 16 KB cho thư viện native. Chưa kiểm thử trên thiết bị Android 16 hoặc thiết bị có page size 16 KB; chưa có bộ puzzle được cấp phép; AAB hiện chưa ký bằng upload key của nhà phát triển.
+> Trạng thái phát triển: đã build và chạy thử trên emulator Android 14 và một thiết bị Android thật. Đã build với `compileSdk`/`targetSdk` 36 và kiểm tra căn chỉnh ELF 16 KB cho thư viện native. Chưa kiểm thử trên thiết bị Android 16 hoặc thiết bị có page size 16 KB; chưa có bộ puzzle được cấp phép. Muốn upload Play cần cấu hình upload key cục bộ.
 
 ## Mục lục
 
@@ -252,7 +261,7 @@ The bundled engine source code is Stockfish 19, licensed under GPLv3. The source
 | Android application ID | `com.offlinechess` |
 | `minSdk` | 26 (Android 8.0) |
 | `compileSdk` / `targetSdk` | 36 (Android 16) |
-| Phiên bản ứng dụng hiện tại | `0.1.0` (`versionCode` 1) |
+| Phiên bản ứng dụng hiện tại | `1.0.1` (`versionCode` 4) |
 | ABI native đóng gói | `arm64-v8a` |
 | Gradle wrapper | 8.13 |
 | Android Gradle Plugin | 8.9.2 |
@@ -304,19 +313,20 @@ Build biến thể release chưa ký bằng:
 
 Đầu ra là `app\build\outputs\apk\release\app-release-unsigned.apk`.
 
-Build Android App Bundle:
+Build Android App Bundle đã ký:
 
 ```powershell
 .\gradlew.bat bundleRelease
 ```
 
-Đầu ra hiện tại:
+Cần cấu hình các thuộc tính ký release trong file Gradle cấp user trước khi build. Xem [Build bản phát hành và ký AAB](#build-bản-phát-hành-và-ký-aab).
+Đầu ra:
 
 ```text
 app\build\outputs\bundle\release\app-release.aab
 ```
 
-Lệnh trên build AAB **chưa có upload key riêng của nhà phát triển**, vì vậy đừng tải bundle đó lên Play Console như bản phát hành đã ký. Xem [Build bản phát hành và ký AAB](#build-bản-phát-hành-và-ký-aab).
+Nếu thiếu thuộc tính ký, build sẽ dừng thay vì tạo bundle chưa ký.
 
 ## Chạy thử trên emulator hoặc điện thoại
 
@@ -371,13 +381,21 @@ Emulator Android 14 đã được kiểm tra chơi engine, lịch sử, review v
 
 Không chia sẻ hoặc commit keystore, mật khẩu, alias hay private key. Mất upload key có thể làm phức tạp quy trình cập nhật ứng dụng.
 
-1. Mở project trong Android Studio.
-2. Chọn **Build → Generate Signed Bundle / APK… → Android App Bundle**.
-3. Chọn module `app`. Tạo upload keystore mới hoặc chọn keystore đã quản lý an toàn; ghi lại đường dẫn, alias và mật khẩu ở nơi bảo mật.
-4. Chọn build variant `release`, hoàn tất wizard để tạo AAB đã ký.
-5. Sao lưu keystore ngoại tuyến và thiết lập **Play App Signing** trong Play Console. Upload key dùng để xác nhận bản tải lên; Google Play quản lý app-signing key nếu bật Play App Signing.
-6. Giữ nguyên application ID sau khi phát hành. Tăng `versionCode` cho mỗi lần upload; cập nhật `versionName` khi cần trong `app/build.gradle.kts`.
-7. Kiểm tra chữ ký và nội dung bundle trước khi phân phối. Không dùng debug keystore làm khóa phát hành.
+1. Giữ upload keystore bên ngoài repository và sao lưu an toàn.
+2. Thêm các thuộc tính sau vào Gradle properties cấp user (`%USERPROFILE%\.gradle\gradle.properties`), thay placeholder cục bộ:
+
+   ```properties
+   offlinechess.uploadStoreFile=C:/path/to/upload.keystore
+   offlinechess.uploadStorePassword=...
+   offlinechess.uploadKeyAlias=...
+   offlinechess.uploadKeyPassword=...
+   ```
+
+3. Build bằng `.\gradlew.bat bundleRelease`. Đầu ra là `app\build\outputs\bundle\release\app-release.aab`; Gradle dừng nếu thiếu bất kỳ thuộc tính ký nào.
+4. Thiết lập **Play App Signing** trong Play Console. Upload key xác nhận bản tải lên; Google Play quản lý app-signing key nếu bật Play App Signing.
+5. Giữ nguyên application ID và tăng `versionCode` cho mỗi lần upload. Không dùng debug keystore làm khóa phát hành.
+
+Không commit/chia sẻ file Gradle properties cấp user, keystore, mật khẩu hoặc private key.
 
 Có thể tạo APK đã ký từ wizard tương tự để cài thử bản release. Bản debug và release dùng chữ ký khác nhau; khi cài APK đã ký khác khóa lên trên ứng dụng hiện có, Android có thể yêu cầu gỡ bản cũ trước.
 
@@ -420,7 +438,7 @@ Các lệnh trên kiểm tra alignment artifact, không thay thế kiểm thử 
 - Chỉ đóng gói ABI `arm64-v8a`; không hỗ trợ trực tiếp thiết bị 32-bit ARM hoặc x86.
 - NNUE làm APK lớn: debug khoảng 95 MB, release APK khoảng 89 MB trong các build đã kiểm tra. AAB khoảng 88 MB trước khi Play tạo APK tối ưu theo thiết bị.
 - Emulator Android 14 đã được kiểm tra; Android 16, page size 16 KB runtime và thiết bị vật lý vẫn cần kiểm thử.
-- AAB tạo bằng lệnh Gradle trong repo chưa được ký bằng upload key cá nhân. Ký và thiết lập Play App Signing trước khi phát hành.
+- Ký AAB release cần upload-key properties trong cấu hình Gradle cấp user; credentials và keystore không lưu trong repository.
 
 ## Giấy phép Stockfish
 

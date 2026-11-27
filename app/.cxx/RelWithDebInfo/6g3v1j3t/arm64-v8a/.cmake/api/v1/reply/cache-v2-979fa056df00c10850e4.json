@@ -163,7 +163,7 @@
 				}
 			],
 			"type" : "INTERNAL",
-			"value" : "c:/Users/NXC/Desktop/Offline Chess/app/.cxx/RelWithDebInfo/6g3v1j3t/arm64-v8a"
+			"value" : "c:/Users/NXC/Desktop/offlinechess/app/.cxx/RelWithDebInfo/6g3v1j3t/arm64-v8a"
 		},
 		{
 			"name" : "CMAKE_CACHE_MAJOR_VERSION",
@@ -591,7 +591,7 @@
 				}
 			],
 			"type" : "INTERNAL",
-			"value" : "C:/Users/NXC/Desktop/Offline Chess/app/src/main/cpp"
+			"value" : "C:/Users/NXC/Desktop/offlinechess/app/src/main/cpp"
 		},
 		{
 			"name" : "CMAKE_INSTALL_PREFIX",
@@ -627,7 +627,7 @@
 				}
 			],
 			"type" : "UNINITIALIZED",
-			"value" : "C:\\Users\\NXC\\Desktop\\Offline Chess\\app\\build\\intermediates\\cxx\\RelWithDebInfo\\6g3v1j3t\\obj\\arm64-v8a"
+			"value" : "C:\\Users\\NXC\\Desktop\\offlinechess\\app\\build\\intermediates\\cxx\\RelWithDebInfo\\6g3v1j3t\\obj\\arm64-v8a"
 		},
 		{
 			"name" : "CMAKE_LINKER",
@@ -899,7 +899,7 @@
 				}
 			],
 			"type" : "UNINITIALIZED",
-			"value" : "C:\\Users\\NXC\\Desktop\\Offline Chess\\app\\build\\intermediates\\cxx\\RelWithDebInfo\\6g3v1j3t\\obj\\arm64-v8a"
+			"value" : "C:\\Users\\NXC\\Desktop\\offlinechess\\app\\build\\intermediates\\cxx\\RelWithDebInfo\\6g3v1j3t\\obj\\arm64-v8a"
 		},
 		{
 			"name" : "CMAKE_SHARED_LINKER_FLAGS",
@@ -1171,7 +1171,7 @@
 				}
 			],
 			"type" : "STATIC",
-			"value" : "C:/Users/NXC/Desktop/Offline Chess/app/.cxx/RelWithDebInfo/6g3v1j3t/arm64-v8a"
+			"value" : "C:/Users/NXC/Desktop/offlinechess/app/.cxx/RelWithDebInfo/6g3v1j3t/arm64-v8a"
 		},
 		{
 			"name" : "stockfish_IS_TOP_LEVEL",
@@ -1195,7 +1195,7 @@
 				}
 			],
 			"type" : "STATIC",
-			"value" : "C:/Users/NXC/Desktop/Offline Chess/app/src/main/cpp"
+			"value" : "C:/Users/NXC/Desktop/offlinechess/app/src/main/cpp"
 		}
 	],
 	"kind" : "cache",

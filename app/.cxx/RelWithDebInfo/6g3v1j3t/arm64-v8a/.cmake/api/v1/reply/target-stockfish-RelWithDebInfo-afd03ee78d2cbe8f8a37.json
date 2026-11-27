@@ -2,7 +2,7 @@
 	"artifacts" : 
 	[
 		{
-			"path" : "C:/Users/NXC/Desktop/Offline Chess/app/build/intermediates/cxx/RelWithDebInfo/6g3v1j3t/obj/arm64-v8a/libstockfish.so"
+			"path" : "C:/Users/NXC/Desktop/offlinechess/app/build/intermediates/cxx/RelWithDebInfo/6g3v1j3t/obj/arm64-v8a/libstockfish.so"
 		}
 	],
 	"backtrace" : 1,
@@ -35,19 +35,25 @@
 			{
 				"command" : 1,
 				"file" : 0,
-				"line" : 46,
+				"line" : 49,
 				"parent" : 0
 			},
 			{
 				"command" : 2,
 				"file" : 0,
-				"line" : 45,
+				"line" : 48,
 				"parent" : 0
 			},
 			{
 				"command" : 3,
 				"file" : 0,
-				"line" : 38,
+				"line" : 41,
+				"parent" : 0
+			},
+			{
+				"command" : 4,
+				"file" : 0,
+				"line" : 39,
 				"parent" : 0
 			},
 			{
@@ -97,11 +103,19 @@
 			[
 				{
 					"backtrace" : 5,
-					"define" : "NDEBUG"
+					"define" : "IS_64BIT"
+				},
+				{
+					"backtrace" : 6,
+					"define" : "NNUE_EMBEDDING_OFF"
 				},
 				{
 					"backtrace" : 5,
-					"define" : "NNUE_EMBEDDING_OFF"
+					"define" : "USE_NEON=8"
+				},
+				{
+					"backtrace" : 5,
+					"define" : "USE_POPCNT"
 				},
 				{
 					"define" : "stockfish_EXPORTS"
@@ -110,8 +124,8 @@
 			"includes" : 
 			[
 				{
-					"backtrace" : 6,
-					"path" : "C:/Users/NXC/Desktop/Offline Chess/app/src/main/cpp/stockfish/src"
+					"backtrace" : 7,
+					"path" : "C:/Users/NXC/Desktop/offlinechess/app/src/main/cpp/stockfish/src"
 				}
 			],
 			"language" : "CXX",

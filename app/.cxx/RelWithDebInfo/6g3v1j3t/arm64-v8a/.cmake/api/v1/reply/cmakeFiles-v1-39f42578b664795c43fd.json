@@ -6,7 +6,7 @@
 		},
 		{
 			"isGenerated" : true,
-			"path" : "C:/Users/NXC/Desktop/Offline Chess/app/.cxx/RelWithDebInfo/6g3v1j3t/arm64-v8a/CMakeFiles/3.22.1-g37088a8-dirty/CMakeSystem.cmake"
+			"path" : "C:/Users/NXC/Desktop/offlinechess/app/.cxx/RelWithDebInfo/6g3v1j3t/arm64-v8a/CMakeFiles/3.22.1-g37088a8-dirty/CMakeSystem.cmake"
 		},
 		{
 			"isExternal" : true,
@@ -40,7 +40,7 @@
 		},
 		{
 			"isGenerated" : true,
-			"path" : "C:/Users/NXC/Desktop/Offline Chess/app/.cxx/RelWithDebInfo/6g3v1j3t/arm64-v8a/CMakeFiles/3.22.1-g37088a8-dirty/CMakeCXXCompiler.cmake"
+			"path" : "C:/Users/NXC/Desktop/offlinechess/app/.cxx/RelWithDebInfo/6g3v1j3t/arm64-v8a/CMakeFiles/3.22.1-g37088a8-dirty/CMakeCXXCompiler.cmake"
 		},
 		{
 			"isCMake" : true,
@@ -138,8 +138,8 @@
 	"kind" : "cmakeFiles",
 	"paths" : 
 	{
-		"build" : "C:/Users/NXC/Desktop/Offline Chess/app/.cxx/RelWithDebInfo/6g3v1j3t/arm64-v8a",
-		"source" : "C:/Users/NXC/Desktop/Offline Chess/app/src/main/cpp"
+		"build" : "C:/Users/NXC/Desktop/offlinechess/app/.cxx/RelWithDebInfo/6g3v1j3t/arm64-v8a",
+		"source" : "C:/Users/NXC/Desktop/offlinechess/app/src/main/cpp"
 	},
 	"version" : 
 	{

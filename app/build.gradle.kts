@@ -5,6 +5,20 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
+val releaseSigningValues = listOf(
+    providers.gradleProperty("offlinechess.uploadStoreFile").orNull,
+    providers.gradleProperty("offlinechess.uploadStorePassword").orNull,
+    providers.gradleProperty("offlinechess.uploadKeyAlias").orNull,
+    providers.gradleProperty("offlinechess.uploadKeyPassword").orNull,
+)
+val releaseSigningConfigured = releaseSigningValues.all { !it.isNullOrBlank() }
+if (releaseSigningValues.any { !it.isNullOrBlank() } && !releaseSigningConfigured) {
+    throw GradleException(
+        "Release signing is partially configured. Set all offlinechess.upload* properties " +
+            "in your user-level Gradle properties file.",
+    )
+}
+
 android {
     namespace = "com.offlinechess"
     compileSdk = 36
@@ -19,8 +33,8 @@ android {
         applicationId = "com.offlinechess"
         minSdk = 26
         targetSdk = 36
-        versionCode = 2
-        versionName = "1.0.0"
+        versionCode = 4
+        versionName = "1.0.1"
         ndk {
             abiFilters += "arm64-v8a"
         }
@@ -32,10 +46,24 @@ android {
         }
     }
 
+    signingConfigs {
+        if (releaseSigningConfigured) {
+            create("release") {
+                storeFile = file(checkNotNull(releaseSigningValues[0]))
+                storePassword = checkNotNull(releaseSigningValues[1])
+                keyAlias = checkNotNull(releaseSigningValues[2])
+                keyPassword = checkNotNull(releaseSigningValues[3])
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
+            if (releaseSigningConfigured) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
@@ -51,6 +79,19 @@ android {
         cmake {
             path = file("src/main/cpp/CMakeLists.txt")
             version = "3.22.1"
+        }
+    }
+}
+
+tasks.configureEach {
+    if (name == "packageReleaseBundle") {
+        doFirst {
+            if (!releaseSigningConfigured) {
+                throw GradleException(
+                    "Cannot build an uploadable AAB without release signing. Set all " +
+                        "offlinechess.upload* properties in your user-level Gradle properties file.",
+                )
+            }
         }
     }
 }

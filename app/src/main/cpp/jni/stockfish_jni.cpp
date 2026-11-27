@@ -15,8 +15,10 @@
 #include <cstdlib>
 #include <vector>
 
+#include "attacks.h"
 #include "engine.h"
 #include "evaluate.h"
+#include "position.h"
 #include "score.h"
 #include "search.h"
 #include "ucioption.h"
@@ -29,6 +31,7 @@ constexpr char StartFen[] = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq 
 
 std::mutex engineMutex;
 std::mutex outputMutex;
+std::once_flag stockfishInitFlag;
 std::condition_variable outputAvailable;
 std::queue<std::string> outputLines;
 std::unique_ptr<Stockfish::Engine> engine;
@@ -259,6 +262,10 @@ Java_com_offlinechess_engine_StockfishNative_nativeInitialize(
         __android_log_print(ANDROID_LOG_ERROR, LogTag, "Stockfish NNUE is missing: %s", networkPath.c_str());
         return JNI_FALSE;
     }
+    std::call_once(stockfishInitFlag, [] {
+        Stockfish::Attacks::init();
+        Stockfish::Position::init();
+    });
     {
         std::lock_guard<std::mutex> outputLock(outputMutex);
         outputClosed = false;
